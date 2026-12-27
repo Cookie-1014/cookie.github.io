@@ -34,10 +34,18 @@ body:has(#data[hidden]) #sit{right:9%}
 @media(max-width:760px){#data.large .metrics div:last-child{grid-column:span 2}}
 body,body *{cursor:var(--skin,auto)!important}
 body.locked,body.locked *,body.pointing,body.pointing *{cursor:none!important}
-#avatarCursor{position:fixed;left:-2px;top:-2px;z-index:99;pointer-events:none;width:56px;height:56px;contain:strict;will-change:transform}
+#avatarCursor{position:fixed;left:-2px;top:-2px;z-index:99;pointer-events:none;width:84px;height:84px;contain:strict;will-change:transform}
 button.over{outline:1px solid #fff5c2;box-shadow:0 0 16px #fff2ae40}
 @media(pointer:coarse){#avatarCursor{display:none}}
-html,body,#view{overscroll-behavior:none}#view{touch-action:none;user-select:none;-webkit-user-drag:none}#avatarCursor{object-fit:contain;object-position:top left}</style></head><body>
+html,body,#view{overscroll-behavior:none}#view{touch-action:none;user-select:none;-webkit-user-drag:none}#avatarCursor{object-fit:contain;object-position:top left}
+#guide{width:min(538px,92vw);padding:24px 28px;max-height:90dvh;overflow:auto;overscroll-behavior:contain;font-size:14px;scrollbar-width:thin}#guide h2{margin:0 0 12px;font-size:21px}#guide p{margin:10px 0;line-height:1.65}#exitGuide{position:absolute;right:21px;top:19px;width:32px;height:32px;padding:0;font:23px Arial;color:#204c3f;background:#e9edde}#exitGuide:hover{background:#d6e2d4}
+#mouseOptions{border-radius:14px;background:#e9edde;padding:12px 15px;font-size:13px;color:#37574b;line-height:1.65}
+#mouseOptions label{display:flex;align-items:center;gap:10px;margin-bottom:5px;font-size:14px;color:#193f34}
+#clickOrbit{appearance:none;margin:0;width:34px;height:20px;border-radius:12px;background:#94a49c;padding:3px}
+#clickOrbit:checked{background:#236347}#clickOrbit:before{display:block;content:"";background:white;width:14px;height:14px;border-radius:50%;transition:transform .15s}#clickOrbit:checked:before{transform:translateX(14px)}
+#edgeSettings{border-top:1px solid #28462d26;margin-top:9px;padding-top:7px}#edgeSettings summary{color:#205d45;font-weight:600}#edgeSettings[open] summary{margin-bottom:5px}
+.copyRow{margin:6px 0;display:flex;align-items:center;background:#fffff8;padding:7px 9px;border-radius:9px;gap:6px}.copyRow code{user-select:all;overflow-wrap:anywhere;word-break:break-all;font:12px/1.45 Arial,sans-serif;flex:1}.copyRow button{white-space:nowrap;padding:5px 9px;font-size:12px}
+</style></head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="logo" viewBox="0 0 50 50"><circle cx="25" cy="16" r="7"/><path d="M25 1v5M10 16h5m20 0h5M14 5l4 4m14 0 4-4M25 44C23 26 10 24 3 24c2 13 10 20 22 20 13 0 20-8 22-20-13 0-22 9-22 20ZM10 31l15 13 15-13M25 23v20M17 48h16"/></symbol>
 </defs></svg>
@@ -61,7 +69,15 @@ html,body,#view{overscroll-behavior:none}#view{touch-action:none;user-select:non
 <button id="play" class="round" title="播放时间轴" data-i="play"></button><div class="track"><input type="range" min="360" max="1260" value="690" step="1" id="slider" aria-label="日照时间"><div class="scale"><span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span><span>21:00</span></div></div>
 <div id="presets"><button title="白天" id="day" data-i="sun"><span>白天</span></button><button title="黄昏" id="dusk" data-i="dusk"><span>黄昏</span></button><button title="夜晚" id="night" data-i="moon"><span>夜晚</span></button></div></div>
 <button id="who" class="glass" hidden><i data-i="swap"></i><span></span></button>
-<dialog id="guide"><h2>花园漫游指南</h2><p><b>自由视角</b>　左键拖动平移，右键拖动旋转，滚轮缩放。触屏单指旋转，双指平移或缩放。点击地点可直达花园各处。</p><p><b>自主漫游</b>　WASD 行走，Shift 小跑，移动鼠标环顾，滚轮调整距离。按 Alt 在画面中央显示角色指针，再按 Alt 或点击场景恢复环顾。Esc 也可释放鼠标。按 1、2 或 Tab 换人。在座位旁按 F 坐下或起立。</p><p><b>光照与采能</b>　时间轴采用 6 月 21 日的 GH 模拟数据。播放可观察日影、光伏发电和黄昏亮灯。右上联图显示地面直射与雨棚采能，采用 15 分钟采样，帧间插值。黄色圆点表示顶棚星灯，18:50 至 19:10 依次亮起。</p><button id="close">回到花园</button></dialog>
+<dialog id="guide"><h2>花园漫游指南</h2><button type="button" aria-label="关闭指南" id="exitGuide">×</button><p><b>自由视角</b>　左键拖动平移，<span id="orbitText">右键拖动旋转</span>，滚轮缩放。触屏单指旋转，双指平移或缩放。点击地点可直达花园各处。</p><section id="mouseOptions">
+<label><input type="checkbox" id="clickOrbit" role="switch"><b>单击右键切换旋转</b></label>
+<div>遇到浏览器手势冲突时，轻点右键后松开，移动鼠标旋转，再点一次停止。</div>
+<details id="edgeSettings" hidden><summary>在 Edge 为花园关闭手势</summary>
+<div>在新标签页的地址栏粘贴以下地址并打开。</div>
+<div class="copyRow"><code>edge://settings/mouseGesture</code><button type="button">复制地址</button></div>
+<div>在底部的「禁用这些站点的鼠标手势」中选择「添加站点」，粘贴线上花园网址并确认。</div>
+<div class="copyRow"><code>https://cookie-1014.github.io/cookie.github.io/SkyGarden/</code><button type="button">复制网址</button></div>
+</details></section><p><b>自主漫游</b>　WASD 行走，Shift 小跑，移动鼠标环顾，滚轮调整距离。按 Alt 在画面中央显示角色指针，再按 Alt 或点击场景恢复环顾。Esc 也可释放鼠标。按 1、2 或 Tab 换人。在座位旁按 F 坐下或起立。</p><p><b>光照与采能</b>　时间轴采用 6 月 21 日的 GH 模拟数据。播放可观察日影、光伏发电和黄昏亮灯。右上联图显示地面直射与雨棚采能，采用 15 分钟采样，帧间插值。黄色圆点表示顶棚星灯，18:50 至 19:10 依次亮起。</p><button id="close">回到花园</button></dialog>
 <script>window.onerror=(m,s,l)=>{document.querySelector('#error').textContent=m+' · '+l};window.onunhandledrejection=e=>document.querySelector('#error').textContent=String(e.reason)</script>
 <script>/*
 The MIT License
@@ -118,7 +134,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  document.getElementById('payload').textContent=data.join('')
  data.length=0
  const app=document.createElement('script')
- app.src="3898f17368a8.js"
+ app.src="f5c92247e945.js"
  app.onerror=()=>document.getElementById('error').textContent='加载失败，请刷新页面再试'
  document.body.appendChild(app)
 })().catch(e=>document.getElementById('error').textContent='资源未能载入，请使用新版浏览器刷新页面。 '+e.message)
