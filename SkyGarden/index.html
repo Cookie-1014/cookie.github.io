@@ -16,7 +16,7 @@
 .key,.bins{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;text-align:center}
 .key{margin:10px 0 4px;border-radius:3px;overflow:hidden;height:6px}.key i:nth-child(1){background:#223b5d}.key i:nth-child(2){background:#3a719a}.key i:nth-child(3){background:#56a699}.key i:nth-child(4){background:#faca69}.key i:nth-child(5){background:#f29048}
 .bins{font:10px Arial;color:#eeeede}.notes{font-size:10px;color:#e1e1d3;gap:5px;margin-top:7px}
-.notes b{display:block;height:6px;flex:1;background:linear-gradient(90deg,#493e98,#2988b5,#29b594,#f6bf40,#f25f2a);border-radius:4px;margin-left:7px}.notes i{display:block;background:#ffda68;border-radius:100%;width:7px;height:7px;margin-left:7px}
+.notes i{display:block;background:#ffda68;border-radius:100%;width:7px;height:7px;margin-left:7px}
 .metrics{border-top:1px solid #ffffff30;margin-top:10px;padding-top:9px;display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;color:#dddccc;font-size:11px}
 .metrics b{display:block;margin-top:3px;color:#fffef4;font:19px Georgia;font-variant-numeric:tabular-nums;white-space:nowrap}
 .metrics em{font:11px Arial;color:#ffdd9e;margin-left:4px}.metrics div:last-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}.metrics div:last-child b{margin:0}
@@ -34,10 +34,10 @@ body:has(#data[hidden]) #sit{right:9%}
 @media(max-width:760px){#data.large .metrics div:last-child{grid-column:span 2}}
 body,body *{cursor:var(--skin,auto)!important}
 body.locked,body.locked *,body.pointing,body.pointing *{cursor:none!important}
-#avatarCursor{position:fixed;left:-2px;top:-2px;z-index:99;pointer-events:none;width:59px;height:auto;filter:drop-shadow(0 2px 2px #14233d55);will-change:transform}
+#avatarCursor{position:fixed;left:-2px;top:-2px;z-index:99;pointer-events:none;width:56px;height:56px;contain:strict;will-change:transform}
 button.over{outline:1px solid #fff5c2;box-shadow:0 0 16px #fff2ae40}
 @media(pointer:coarse){#avatarCursor{display:none}}
-</style></head><body>
+html,body,#view{overscroll-behavior:none}#view{touch-action:none;user-select:none;-webkit-user-drag:none}#avatarCursor{object-fit:contain;object-position:top left}</style></head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="logo" viewBox="0 0 50 50"><circle cx="25" cy="16" r="7"/><path d="M25 1v5M10 16h5m20 0h5M14 5l4 4m14 0 4-4M25 44C23 26 10 24 3 24c2 13 10 20 22 20 13 0 20-8 22-20-13 0-22 9-22 20ZM10 31l15 13 15-13M25 23v20M17 48h16"/></symbol>
 </defs></svg>
@@ -52,7 +52,7 @@ button.over{outline:1px solid #fff5c2;box-shadow:0 0 16px #fff2ae40}
 <canvas width="840" height="652" id="maps" aria-label="地面直射强度与雨棚采能平面分布"></canvas>
 <div class="key"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="bins"><span>&lt;5</span><span>5–55</span><span>55–125</span><span>125–205</span><span>≥205</span></div>
-<div class="notes"><span>直射 W/m²</span><b></b><span>采能</span><i></i>星灯</div>
+<div class="notes"><span>地面与玻璃入射 W/m²</span><span style="flex:1"></span><i></i>星灯</div>
 <div class="metrics"><div>地面均值<b id="mean"></b></div><div>即时功率<b id="power"></b></div><div>当日累计<b id="gen"></b></div><div>电池余量<b id="store"></b></div><div>顶棚星灯<b id="lamp"></b></div></div>
 </section>
 <div id="places" class="glass"></div><button id="sit" class="glass" hidden><kbd>F</kbd><span>坐下</span></button><div id="pad"><i></i></div>
@@ -61,7 +61,7 @@ button.over{outline:1px solid #fff5c2;box-shadow:0 0 16px #fff2ae40}
 <button id="play" class="round" title="播放时间轴" data-i="play"></button><div class="track"><input type="range" min="360" max="1260" value="690" step="1" id="slider" aria-label="日照时间"><div class="scale"><span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span><span>21:00</span></div></div>
 <div id="presets"><button title="白天" id="day" data-i="sun"><span>白天</span></button><button title="黄昏" id="dusk" data-i="dusk"><span>黄昏</span></button><button title="夜晚" id="night" data-i="moon"><span>夜晚</span></button></div></div>
 <button id="who" class="glass" hidden><i data-i="swap"></i><span></span></button>
-<dialog id="guide"><h2>花园漫游指南</h2><p><b>自由视角</b>　左键拖动平移，右键拖动旋转，滚轮缩放。触屏单指旋转，双指平移或缩放。点击地点可直达花园各处。</p><p><b>自主漫游</b>　WASD 行走，Shift 小跑，移动鼠标环顾，滚轮调整距离。按 Alt 在画面中央显示角色指针，再按 Alt 或点击场景恢复环顾。Esc 也可释放鼠标。按 1、2 或 Tab 换人。在座位旁按 F 坐下或起立，坐稳后按 A、D 移动或转向。手机可用左下摇杆移动，横滑地点栏可查看更多地点。</p><p><b>光照与采能</b>　时间轴采用 6 月 21 日的 GH 模拟数据。播放可观察日影、光伏发电和黄昏亮灯。右上联图显示地面直射与雨棚采能，采用 15 分钟采样，帧间插值。黄色圆点表示顶棚星灯。书吧和林隙小亭的装饰灯带只作场景展示，未计入原 GH 用电模拟。</p><button id="close">回到花园</button></dialog>
+<dialog id="guide"><h2>花园漫游指南</h2><p><b>自由视角</b>　左键拖动平移，右键拖动旋转，滚轮缩放。触屏单指旋转，双指平移或缩放。点击地点可直达花园各处。</p><p><b>自主漫游</b>　WASD 行走，Shift 小跑，移动鼠标环顾，滚轮调整距离。按 Alt 在画面中央显示角色指针，再按 Alt 或点击场景恢复环顾。Esc 也可释放鼠标。按 1、2 或 Tab 换人。在座位旁按 F 坐下或起立。</p><p><b>光照与采能</b>　时间轴采用 6 月 21 日的 GH 模拟数据。播放可观察日影、光伏发电和黄昏亮灯。右上联图显示地面直射与雨棚采能，采用 15 分钟采样，帧间插值。黄色圆点表示顶棚星灯，18:50 至 19:10 依次亮起。</p><button id="close">回到花园</button></dialog>
 <script>window.onerror=(m,s,l)=>{document.querySelector('#error').textContent=m+' · '+l};window.onunhandledrejection=e=>document.querySelector('#error').textContent=String(e.reason)</script>
 <script>/*
 The MIT License
@@ -118,7 +118,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  document.getElementById('payload').textContent=data.join('')
  data.length=0
  const app=document.createElement('script')
- app.src="2b4af4e9e039.js"
+ app.src="3898f17368a8.js"
  app.onerror=()=>document.getElementById('error').textContent='加载失败，请刷新页面再试'
  document.body.appendChild(app)
 })().catch(e=>document.getElementById('error').textContent='资源未能载入，请使用新版浏览器刷新页面。 '+e.message)
