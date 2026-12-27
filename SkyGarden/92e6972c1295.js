@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),el=id=>document.getElementById(id),T=THREE,V=T.Vector3,C=T.Color,Q=T.Quaternion,PI=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(x,y,t)=>x+(y-x)*t,smooth=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)},damp=(k,t)=>1-Math.exp(-k*t),radian=x=>x*PI/180,cv=el('view')
-const icons={walk:'M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 13l2-4 5-2 3 5 4 1M12 8l-2 7 5 3 1 4M10 15l-2 4-4 3',eye:'M1 12Q12-3 23 12 12 27 1 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',full:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9c0-4 7-4 6 0 0 2-3 2-3 5m0 3v.1',chart:'M4 3v17h17M8 16v-4m5 4V6m5 10V9',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',dusk:'M2 16h20M6 16a6 6 0 1 1 12 0M12 2v4M3 6l3 3m15-3-3 3M5 20h14',moon:'M21 14a9 9 0 0 1-11-11A9.5 9.5 0 1 0 21 14Z',play:'M7 4l12 8-12 8Z',pause:'M8 5v14m8-14v14',swap:'M3 8h17l-4-4M21 16H4l4 4'}
+const icons={film:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM10 8l6 4-6 4Z',walk:'M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 13l2-4 5-2 3 5 4 1M12 8l-2 7 5 3 1 4M10 15l-2 4-4 3',eye:'M1 12Q12-3 23 12 12 27 1 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',full:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9c0-4 7-4 6 0 0 2-3 2-3 5m0 3v.1',chart:'M4 3v17h17M8 16v-4m5 4V6m5 10V9',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',dusk:'M2 16h20M6 16a6 6 0 1 1 12 0M12 2v4M3 6l3 3m15-3-3 3M5 20h14',moon:'M21 14a9 9 0 0 1-11-11A9.5 9.5 0 1 0 21 14Z',play:'M7 4l12 8-12 8Z',pause:'M8 5v14m8-14v14',swap:'M3 8h17l-4-4M21 16H4l4 4'}
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(o=>{o.innerHTML=icon(o.dataset.i)+o.innerHTML;if(o.title)o.setAttribute('aria-label',o.title)})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.035,165),render=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -167,8 +167,8 @@ el('maps').onclick=el('enlarge').onclick=expandMaps
 if(innerWidth<=760||innerHeight<500)el('data').hidden=true
 let minutes=690,playing=false,lastTime=-1,lastShadow=-99
 function daylight(v){
- minutes=clamp(v,360,1260);let m=Math.round(minutes);if(m===lastTime)return;lastTime=m
- const i=clamp(Math.floor((m-360)/15),0,59),a=gh.states[i],b=gh.states[i+1],k=(m-a.minute)/15,s=k>=1?b:a,day=smooth(1100,1164,m),even=smooth(959,1114,m)
+ minutes=clamp(v,360,1260);let m=Math.round(minutes);if(m===lastTime&&!cinema)return;lastTime=m
+ const stamp=cinema?minutes:m,i=clamp(Math.floor((stamp-360)/15),0,59),a=gh.states[i],b=gh.states[i+1],k=(stamp-a.minute)/15,s=k>=1?b:a,day=smooth(1100,1164,m),even=smooth(959,1114,m)
  let vec=new V(...[0,2,1].map(j=>mix(a.v[j],b.v[j],k)));vec.z*=-1;sky.material.uniforms.sunDir.value.copy(vec.normalize())
  sun.position.copy(focus).addScaledVector(vec,28)
  sun.intensity=(1-smooth(1094,1140,m))*mix(2.42,3.04,even)
@@ -517,9 +517,146 @@ places.forEach((p,i)=>{let b=document.createElement('button');b.innerHTML='<span
 function select(i){
  role=i;skin();avatars.forEach((o,j)=>o.group.visible=roam&&j===i);$('#who span').textContent=i?'米提亚':'阿罗夏'
 }
+const movie=el('film'),scrub=el('filmSeek'),transport=el('filmPlay'),filmStatus=el('filmStatus')
+const frameCount=1584,fps=24
+let cinema=false,previousGarden=null,lastVideoFrame=-1,dragSeek=false,resumeSeek=false,waitFilm=0
+function videoClock(f){
+ // Inverse of the shot keys in SourceArt/CampusWalk.json and Dusk.json.
+ if(f<672)return 720+f*360/672
+ if(f<816)return 1080+(f-672)*60/144
+ if(f<1152)return 1140+(f-816)*60/335
+ f-=1152
+ return f<259?1050+f*90/259:1140+(f-259)*60/172
+}
+function syncFilm(n){
+ if(!cinema)return
+ const f=clamp(Math.round(n),0,frameCount-1)
+ if(lastVideoFrame===f)return
+ lastVideoFrame=f;scrub.value=f
+ const sec=f===frameCount-1?66:Math.floor(f/fps)
+ const readout=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
+ el('elapsed').textContent=readout
+ scrub.setAttribute('aria-valuetext',readout+' / 01:06')
+ scrub.style.setProperty('--played',100*f/(frameCount-1)+'%')
+ const time=videoClock(f)
+ daylight(time)
+ lampTarget=clamp((time-1130)/20,0,1)
+ lightFrame(2)
+}
+function playerIcon(){
+ const on=!movie.paused
+ transport.innerHTML=icon(on?'pause':'play')
+ transport.title=on?'暂停视频':'播放视频'
+ transport.setAttribute('aria-label',transport.title)
+}
+function filmNotice(msg=''){
+ clearTimeout(waitFilm)
+ filmStatus.hidden=!msg
+ filmStatus.textContent=msg
+}
+function waitForFilm(){
+ clearTimeout(waitFilm)
+ waitFilm=setTimeout(()=>{if(cinema&&!movie.paused&&movie.readyState<3)filmNotice('正在缓冲视频…')},650)
+}
+function playFilm(){
+ if(!cinema)return
+ if(movie.error)movie.load()
+ filmNotice();waitForFilm()
+ movie.play().catch(error=>{
+  if(!cinema||error.name==='AbortError')return
+  playerIcon()
+  filmNotice(error.name==='NotAllowedError'?'请点击下方播放键':'视频加载失败，请点击播放重试')
+ })
+}
+function switchPlayback(){if(movie.paused)playFilm();else movie.pause()}
+function filmSource(){
+ const local=el('offlineFilm')
+ if(!local)return movie.dataset.src
+ const parts=[],source=local.textContent
+ for(let i=0;i<source.length;i+=1048576){
+  const chunk=source.slice(i,i+1048576)
+  if(Uint8Array.fromBase64)parts.push(Uint8Array.fromBase64(chunk))
+  else{
+   const raw=atob(chunk),bytes=new Uint8Array(raw.length)
+   for(let j=0;j<raw.length;j++)bytes[j]=raw.charCodeAt(j)
+   parts.push(bytes)
+  }
+ }
+ local.remove()
+ return URL.createObjectURL(new Blob(parts,{type:'video/mp4'}))
+}
+function openFilm(){
+ if(!ready||cinema)return
+ previousGarden={minutes,playing,hide:el('data').hidden,large:el('data').classList.contains('large')}
+ endOrbit();release();auto(false);held=false;cinema=true;el('film').hidden=false
+ if(previousGarden.large)expandMaps()
+ el('data').hidden=false;el('data').scrollTop=0
+ document.body.classList.add('cinema')
+ el('walk').classList.remove('active');el('free').classList.remove('active');el('cinema').classList.add('active')
+ skin()
+ if(!movie.getAttribute('src')){
+  try{movie.src=filmSource()}catch{filmNotice('视频读取失败，请刷新后重试');return}
+ }
+ lastVideoFrame=-1
+ syncFilm(Math.floor(movie.currentTime*fps))
+ playFilm()
+}
+function closeFilm(){
+ if(!cinema)return
+ cinema=false;dragSeek=resumeSeek=false;movie.pause();filmNotice()
+ document.body.classList.remove('cinema')
+ el('cinema').classList.remove('active');el(roam?'walk':'free').classList.add('active')
+ if(previousGarden.large!==el('data').classList.contains('large'))expandMaps()
+ el('data').hidden=previousGarden.hide
+ lastTime=-1;daylight(previousGarden.minutes);lightFrame(2);auto(previousGarden.playing)
+ skin();hint()
+}
+el('cinema').onclick=openFilm
+transport.onclick=switchPlayback
+movie.onplay=playerIcon
+movie.onpause=()=>{playerIcon();if(!movie.error)filmNotice()}
+movie.onplaying=()=>filmNotice()
+movie.onwaiting=waitForFilm
+movie.onerror=()=>{if(cinema){playerIcon();filmNotice('视频加载失败，请点击播放重试')}}
+movie.onseeked=()=>{if(cinema&&!dragSeek){syncFilm(Math.floor(movie.currentTime*fps+.0001));filmNotice()}}
+scrub.onpointerdown=e=>{
+ if(e.button!==0)return
+ dragSeek=true;resumeSeek=!movie.paused
+ movie.pause()
+}
+function finishSeek(){
+ if(!dragSeek)return
+ dragSeek=false
+ if(resumeSeek&&cinema)playFilm()
+ resumeSeek=false
+}
+addEventListener('pointerup',finishSeek,true)
+addEventListener('pointercancel',finishSeek,true)
+addEventListener('blur',finishSeek)
+scrub.oninput=()=>{
+ if(!cinema)return
+ const f=Number(scrub.value)
+ syncFilm(f)
+ movie.currentTime=(f+.05)/fps
+}
+if(movie.requestVideoFrameCallback){
+ const videoStep=(_,meta)=>{
+  if(cinema&&!dragSeek&&!movie.seeking&&!movie.paused)syncFilm(meta.mediaTime*fps)
+  movie.requestVideoFrameCallback(videoStep)
+ }
+ movie.requestVideoFrameCallback(videoStep)
+}
+function freeKeys(dt){
+ const lateral=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
+ const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))
+ if(lateral)look.addScaledVector(new V(Math.cos(yaw),0,-Math.sin(yaw)),lateral*dt*dist*.62)
+ if(forward)scaleBy(Math.exp(-forward*dt*1.27))
+}
+
 let savedView=null
 function mode(w){
  if(!ready)return
+ if(cinema)closeFilm()
  if(w)endOrbit()
  if(w===roam&&list.querySelector('.active')){if(w)take();return}
  if(roam)savedView={index,yaw,pitch,dist,zoom,at:look.clone()}
@@ -567,7 +704,7 @@ async function loadSkins(){
  }))
 }
 function skin(){
- const i=roam?role:2
+ const i=roam&&!cinema?role:2
  if(pointerEl.dataset.skin===String(i))return
  const {url,x,y}=skins[i]
  pointerEl.dataset.skin=i;pointerEl.src=url;pointerEl.alt=['阿罗夏','米提亚','自由视角'][i]+'指针'
@@ -578,7 +715,7 @@ let capture=false,pending=false,virtual=false,altAt=0,held=false,touchMode=false
 let edgeX=0,edgeY=0,ptrX=0,ptrY=0,hot=null,pressed=null,suppress=false,orbitX=0,orbitY=0
 const locked=()=>document.pointerLockElement===cv
 function hint(){
- el('hint').textContent=roam?(touchMode?'拖动环顾　·　双指缩放':capture?'WASD 行走　·　Shift 小跑　·　移动鼠标环顾　·　滚轮缩放　·　Alt 显示鼠标':'按 Alt 或点击场景继续环顾'):clickOption.checked?(rightId!==null?'移动鼠标旋转　·　再按右键停止':'左键平移　·　单击右键旋转　·　滚轮缩放'):'左键平移　·　右键旋转　·　滚轮缩放'
+ el('hint').textContent=roam?(touchMode?'拖动环顾　·　双指缩放':capture?'WASD 行走　·　Shift 小跑　·　移动鼠标环顾　·　滚轮缩放　·　Alt 显示鼠标':'按 Alt 或点击场景继续环顾'):clickOption.checked?(rightId!==null?'移动鼠标旋转　·　再按右键停止':'A/D 平移　·　W/S 缩放　·　左键平移　·　单击右键旋转　·　滚轮缩放'):'A/D 平移　·　W/S 缩放　·　左键平移　·　右键旋转　·　滚轮缩放'
  document.body.classList.toggle('locked',capture)
  document.body.classList.toggle('pointing',virtual)
  pointerEl.hidden=!virtual
@@ -613,7 +750,7 @@ function cursorMenu(){
  ptrX=innerWidth/2;ptrY=innerHeight/2;hint();hover();findHot()
 }
 function take(){
- if(!roam||touchMode||el('guide').open)return
+ if(cinema||!roam||touchMode||el('guide').open)return
  if(el('data').classList.contains('large'))expandMaps()
  resetPointer();virtual=false;cv.focus({preventScroll:true});capture=true;hint()
  if(locked()||pending||!cv.requestPointerLock)return
@@ -700,7 +837,19 @@ addEventListener('keydown',e=>{
    else if(roam)release()
    return
  }
- if(!roam||e.ctrlKey||e.metaKey)return
+ if(e.ctrlKey||e.metaKey)return
+ if(cinema){
+   if(e.code==='Space'&&!e.altKey){
+    e.preventDefault();if(!e.repeat)switchPlayback()
+   }
+   return
+ }
+ if(!roam){
+   if(!e.altKey&&['KeyA','KeyD','KeyW','KeyS'].includes(e.code)){
+     keys.add(e.code);e.preventDefault()
+   }
+   return
+ }
  if(e.key==='Alt'){
    e.preventDefault();if(e.repeat)return
    touchMode=false;altAt=performance.now();held=capture
@@ -715,7 +864,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>{
  keys.delete(e.code)
- if(roam&&e.key==='Alt'){
+ if(!cinema&&roam&&e.key==='Alt'){
    e.preventDefault()
    if(held&&performance.now()-altAt>420&&!el('data').classList.contains('large'))take()
    held=false
@@ -825,6 +974,11 @@ pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId)){let r=pad.getBoundi
 pad.onlostpointercapture=()=>{joystick.set(0,0);$('#pad i').style.transform=''}
 let then=0
 function frame(ms){
+ if(cinema){
+  then=ms
+  if(!movie.requestVideoFrameCallback&&!movie.paused&&!movie.seeking&&!dragSeek)syncFilm(Math.floor(movie.currentTime*fps))
+  requestAnimationFrame(frame);return
+ }
  // Keep the composited cursor and HUD at display rate while the garden is idle.
  if(virtual&&!playing&&!keys.size&&!joystick.lengthSq()&&speed<.005&&(!progress||progress===1)&&Math.abs(dist-zoom)<.001&&lampTarget===lampPosition&&ms-then<(ms-lastMotion<90&&!pressed?155:72)){
   requestAnimationFrame(frame);return
@@ -832,6 +986,7 @@ function frame(ms){
  const dt=Math.min(.097,(ms-then)/1000);then=ms;clock+=dt;wind.value=clock
  if(playing)daylight(minutes>=1260?360:minutes+dt*(minutes>=1128&&minutes<1152?4:23))
  lightFrame(dt)
+ if(!roam&&keys.size)freeKeys(dt)
  if(roam){cameraInput(dt);tick(dt)}else if(edgeDrag)turn(420*dt*edgeDrag[0],310*dt*edgeDrag[1])
  dist=mix(dist,zoom,damp(14,dt))
  const dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
