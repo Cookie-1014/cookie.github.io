@@ -247,15 +247,46 @@ async function person([packed,img],id){
  let sk=new T.Skeleton(bones),textureMap=await texture(img,false)
  const palms=[pos(bones[14]),pos(bones[15])],axes=[0,1].map(i=>pos(bones[16+i]).sub(palms[i]).normalize())
  const hinges=[-1,1].map(side=>bones[2].worldToLocal(new V(side*(id?.13:.08),id?1.03:.97,id?-.08:-.10)))
+ const follow=[0,0],armPts=Array.from({length:6},()=>new V()),fabric={value:0}
+ function bindFabric(geo,mat,mask){
+  geo.setAttribute('coatMask',new T.BufferAttribute(mask,1))
+  mat.customProgramCacheKey=()=>'garden-coat-2'
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.armPts={value:armPts}
+   shader.uniforms.clothMotion=fabric
+   shader.vertexShader='attribute float coatMask; uniform vec3 armPts[6]; uniform float clothMotion;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+    if(coatMask>.001 && clothMotion>.001){
+     int arm=position.x<0.?0:3;
+     vec3 elbow=armPts[arm],wrist=armPts[arm+1],tip=armPts[arm+2];
+     float ahead=sign(position.z);
+     float push=0.;
+     // Move lining and shell together, preserving the spacing of layers along Z.
+     for(int sampleId=0;sampleId<=9;sampleId++){
+       float u=float(sampleId)/6.;
+       vec3 center=mix(elbow,wrist,min(1.,u))+max(0.,2.*(u-1.))*(tip-wrist);
+       vec2 xy=(transformed.xy-center.xy)*vec2(.84,.81);
+       float d2=dot(xy,xy);
+       float depth=ahead*center.z+(ahead<0.?.012:.018);
+       push=max(push,depth*(1.-smoothstep(.0008,.036,d2)));
+     }
+     transformed.z+=ahead*.204*(1.-exp(-push*7.5))*coatMask*clothMotion;
+    }`)
+  }
+ }
  for(let p of g.meshes[0].primitives){
    let geo=new T.BufferGeometry()
    for(let [a,n,k] of [['POSITION','position',3],['NORMAL','normal',3],['TEXCOORD_0','uv',2],['JOINTS_0','skinIndex',4],['WEIGHTS_0','skinWeight',4]])geo.setAttribute(n,new T.BufferAttribute(acc(p.attributes[a]),k))
    geo.setIndex(new T.BufferAttribute(acc(p.indices),1))
    const joints=geo.attributes.skinIndex.array,weights=geo.attributes.skinWeight.array,pt=new V()
+   const mask=id?new Float32Array(joints.length/4):null
    for(let j=0;j<joints.length;j+=4){
      for(let k=j;k<j+4;k++)if(joints[k]===18||joints[k]===26)joints[k]=2
      const bone=joints[j]
      pt.fromBufferAttribute(geo.attributes.position,j/4)
+     if(id&&(bone===2||bone>=18&&bone<=29)){
+       const outer=smooth(.075,.154,Math.abs(pt.x)),loose=1-smooth(1.115,1.275,pt.y)
+       mask[j/4]=outer*loose*smooth(.015,.053,Math.abs(pt.z))
+     }
      if(bone>=14&&bone<=17&&pt.z>-.056){
        let h=bone%2,r=pt.sub(palms[h]).dot(axes[h])
        if(r>.07){
@@ -271,6 +302,7 @@ async function person([packed,img],id){
      }
    }
    let mat=new T.MeshStandardMaterial({map:textureMap,emissiveMap:textureMap,emissive:p.material?0xffdfd5:0xffffff,emissiveIntensity:p.material?.27:.16,roughness:.8,side:T.DoubleSide,alphaTest:.2})
+   if(id&&!p.material)bindFabric(geo,mat,mask)
    let mesh=new T.SkinnedMesh(geo,mat);mesh.frustumCulled=false;mesh.bind(sk,new T.Matrix4());group.add(mesh)
  }
  scene.add(group);group.scale.setScalar(.925);group.visible=false
@@ -307,7 +339,7 @@ async function person([packed,img],id){
     arm.position.y-=.016*rest
     arm.rotateOnWorldAxis(X,rest*(-.071+.089*drift+.028*breath)+side*sw*speed*.049-.19*jog)
     arm.rotateOnWorldAxis(Z,side*(rest*(.112+.023*drift)+speed*(id?.183:.155)+.03*jog))
-    fore.rotateOnWorldAxis(X,rest*((i?.375:.465)+.048*Math.sin(t*1.34+i*2.1-.53))+speed*(.085+.042*side*Math.cos(phase*2*PI-.33))+.56*jog)
+    fore.rotateOnWorldAxis(X,rest*((i?.375:.465)+.048*Math.sin(t*1.34+i*2.1-.53))+speed*(.085+.042*side*Math.cos(phase*2*PI-.33))+(id?.45:.56)*jog)
     fore.rotateOnWorldAxis(Z,-side*.062*rest)
     bones[14+i].rotateOnWorldAxis(X,(-.075+.076*Math.sin(t*1.34+i*2.1-.92))*idle)
     bones[14+i].rotateOnWorldAxis(new V(0,1,0),side*.46*rest)
@@ -327,6 +359,17 @@ async function person([packed,img],id){
     }
     group.position.y+=clamp(player.y+.002-low,0,.024)
   }
+  // Track each forearm in character space, independent of camera heading and translation.
+  fabric.value=id?speed*(1-sit):0
+  if(id)for(let i=0;i<2;i++){
+    const offset=i*3
+    for(let k=0;k<3;k++){
+     const j=k===0?5+i*5:k===1?14+i:16+i
+     group.worldToLocal(armPts[offset+k].copy(pos(bones[j])))
+    }
+    const drive=clamp(-(.64*armPts[offset+1].z+.36*armPts[offset].z+.045)/.245,-1,1)
+    follow[i]=mix(follow[i],drive,damp(15+5*jog,dt))
+  }
   // Swing each back panel from the shoulders, carrying the lower hinges with it.
   for(let lane=0;lane<3;lane++){
     let prev=new V((lane-1)*.16,.18,.145),carry=prev.clone()
@@ -334,6 +377,9 @@ async function person([packed,img],id){
       let j=18+lane*4+row,p=bones[j],raw=p.position.clone(),f=row/3
       let bend=-.044*w-f*(.026*Math.sin(t*2.08-f)+speed*(.096+.051*Math.cos(phase*4*PI-f))+.073*jog)
       let swing=f*(.024*Math.sin(t*1.72-j*.12)+.087*Math.sin(phase*2*PI-f)*speed+.019*turnLean)
+      const trail=lane===1?0:Math.max(0,-follow[lane/2])*fabric.value
+      bend-=trail*(.098+.058*f)
+      swing+=(lane-1)*.044*trail
       p.quaternion.setFromEuler(new T.Euler(bend,-.016*f*turnLean,swing))
       p.position.sub(prev).applyQuaternion(p.quaternion).add(carry)
       prev=raw;carry=p.position
@@ -343,8 +389,9 @@ async function person([packed,img],id){
     const b=bones[18+i*8],o=hinges[i],side=i?1:-1
     const legVector=pos(bones[7+i*5]).sub(pos(bones[6+i*5])).applyQuaternion(rot(bones[2]).invert())
     const flex=Math.max(0,Math.atan2(-legVector.z,-legVector.y)-.075)
-    const advance=Math.min(.88,flex*(id?.93:.81)+.048*speed)*(1-sit)
-    b.quaternion.setFromEuler(new T.Euler((id?1.25:1.04)*sit+advance,side*.07*sit,side*(.04*sit+.067*speed)))
+    const carry=Math.max(0,follow[i])*fabric.value
+    const advance=Math.min(.88,flex*(id?.93:.81)+.048*speed)*(1-sit)+carry*.137
+    b.quaternion.setFromEuler(new T.Euler((id?1.25:1.04)*sit+advance,side*.07*sit,side*(.04*sit+.067*speed+.035*carry)))
     b.position.sub(o).applyQuaternion(b.quaternion).add(o)
   }
   for(let j=30;j<34;j++)bones[j].rotateX(.019*Math.sin(t*2.4+j)+.064*speed*sw)
@@ -388,7 +435,61 @@ function floor(x,z){
 }
 // Intersect the original upright meshes at shin and hip height once.
 const blocked=[new Uint8Array(440*720),new Uint8Array(440*720)]
+// Static, double-sided camera obstacles. Partition triangle IDs, keep original vertex buffers.
+const cameraTrees=[],cameraRay=new T.Ray(),ta=new V(),tb=new V(),tc=new V(),touch=new V()
+function indexWall(mesh){
+ const g=mesh.geometry,ix=g.index?.array,p=g.attributes.position.array,n=(ix?ix.length:g.attributes.position.count)/3
+ if(!n)return
+ const ids=new Uint32Array(n),centers=new Float32Array(n*3)
+ for(let i=0;i<n;i++){
+  ids[i]=i
+  const j=i*3,a=(ix?ix[j]:j)*3,b=(ix?ix[j+1]:j+1)*3,c=(ix?ix[j+2]:j+2)*3
+  for(let k=0;k<3;k++)centers[j+k]=(p[a+k]+p[b+k]+p[c+k])/3
+ }
+ function build(start,end,depth){
+  const box=new T.Box3(),node={box,start,end,left:null,right:null}
+  if(end-start>64&&depth<22){
+   for(let i=start;i<end;i++)box.expandByPoint(ta.fromArray(centers,3*ids[i]))
+   const size=box.getSize(tb),k=size.x>=size.y&&size.x>=size.z?0:size.y>size.z?1:2
+   const cut=box.getCenter(tc).getComponent(k)
+   let mid=start
+   for(let i=start;i<end;i++)if(centers[ids[i]*3+k]<cut){
+    const tmp=ids[mid];ids[mid++]=ids[i];ids[i]=tmp
+   }
+   if(mid>start&&mid<end){
+    node.left=build(start,mid,depth+1);node.right=build(mid,end,depth+1)
+    box.copy(node.left.box).union(node.right.box);return node
+   }
+  }
+  box.makeEmpty()
+  for(let i=start;i<end;i++)for(let j=3*ids[i],s=j+3;j<s;j++)
+   box.expandByPoint(ta.fromArray(p,(ix?ix[j]:j)*3))
+  box.expandByScalar(1e-6)
+  return node
+ }
+ cameraTrees.push({root:build(0,n,0),ix,p,ids})
+}
+function boomHit(origin,dir,range){
+ cameraRay.set(origin,dir)
+ let best=Infinity,limit=range*range
+ function visit(node,tree){
+  if(node.box.distanceToPoint(origin)**2>limit||!cameraRay.intersectsBox(node.box))return
+  if(node.left){visit(node.left,tree);visit(node.right,tree);return}
+  const {p,ix,ids}=tree
+  for(let i=node.start;i<node.end;i++){
+   const j=3*ids[i]
+   ta.fromArray(p,(ix?ix[j]:j)*3);tb.fromArray(p,(ix?ix[j+1]:j+1)*3);tc.fromArray(p,(ix?ix[j+2]:j+2)*3)
+   if(cameraRay.intersectTriangle(ta,tb,tc,false,touch)){
+    let r=touch.distanceToSquared(origin)
+    if(r>=.28*.28&&r<=limit)best=limit=r
+   }
+  }
+ }
+ for(const tree of cameraTrees)visit(tree.root,tree)
+ return Math.sqrt(best)
+}
 function obstacles(){
+ for(const mesh of walls)indexWall(mesh)
  for(let obj of walls){
    if(/L31/.test(obj.name))continue
    const g=obj.geometry,ix=g.index?.array,p=g.attributes.position.array
@@ -499,7 +600,7 @@ function go(i){
  const [,p,c,r]=places[i]
  campus.visible=roam||i!==6
  if(roam){
-  seat=-1;boom=drop=pace=jogMix=turnLean=swivel=progress=hold=speed=0;down=false;player.set(...r);yaw=face=r[3];pitch=.21;zoom=dist=i===6?1.52:2.83;look.copy(player);look.y+=1.03
+  seat=-1;boom=drop=pace=jogMix=turnLean=swivel=progress=hold=speed=0;down=false;player.set(...r);orbitX=orbitY=0;yaw=face=r[3];pitch=.21;zoom=dist=i===6?1.52:2.83;look.copy(player);look.y+=1.03
  }else{
   look.set(...c);let vec=new V(...p).sub(look)
   if(i===1){
@@ -755,7 +856,13 @@ function take(){
  resetPointer();virtual=false;cv.focus({preventScroll:true});capture=true;hint()
  if(locked()||pending||!cv.requestPointerLock)return
  pending=true
- try{const req=cv.requestPointerLock();if(req)req.catch(()=>{pending=false})}catch{pending=false}
+ try{const req=cv.requestPointerLock({unadjustedMovement:true})
+  if(req)req.catch(err=>{
+   pending=false
+   if(err.name==='NotSupportedError'&&roam&&capture&&!locked()){
+    try{cv.requestPointerLock()?.catch(()=>{pending=false})}catch{}
+   }
+  })}catch{pending=false}
 }
 document.addEventListener('pointerlockchange',()=>{
  pending=false
@@ -765,7 +872,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 document.addEventListener('pointerlockerror',()=>{pending=false})
 function turn(dx,dy){
- const f=roam?(.0029+.0014*smooth(.65,3.8,dist)):.0043
+ const f=roam?(touchMode?.004:.00205+.00035*smooth(.65,3.8,dist)):.0043
  yaw-=dx*f;pitch=clamp(pitch+dy*f*.83,roam?-.5:-1.47,roam?1.24:1.49)
 }
 function dragTime(){
@@ -786,7 +893,10 @@ function edgePan(dt){
 function cameraInput(dt){
  edgePan(dt)
  if(!capture)return
- const portion=damp(54,dt)
+ const length=Math.hypot(orbitX,orbitY)
+ if(length<.02){orbitX=orbitY=0;return}
+ // Integrate relative deltas once per frame, bounding fast turns without clipping ordinary events.
+ const portion=Math.min(damp(118-56*smooth(18,145,length),dt),Math.min(.041,dt)*6700/length)
  turn(orbitX*portion,orbitY*portion);orbitX*=1-portion;orbitY*=1-portion
 }
 addEventListener('resize',()=>{if(virtual){sliderRect=null;ptrX=innerWidth/2;ptrY=innerHeight/2;hover()}})
@@ -798,7 +908,12 @@ document.addEventListener('mousemove',e=>{
   ptrX=clamp(ptrX+dx,1,innerWidth-1);ptrY=clamp(ptrY+dy,1,innerHeight-1);hover()
   if(pressed===el('slider'))sliderPending=true
  }else if(capture){
+  if(!Number.isFinite(dx+dy))return
+  if(dx*orbitX<0)orbitX*=.32
+  if(dy*orbitY<0)orbitY*=.32
   orbitX+=dx;orbitY+=dy
+  const maxQueue=520/Math.max(520,Math.hypot(orbitX,orbitY))
+  orbitX*=maxQueue;orbitY*=maxQueue
  }
 })
 // Keep relative motion active while a virtual pointer navigates the HUD.
@@ -992,8 +1107,8 @@ function frame(ms){
  const dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let d=dist
  if(roam){
-  let hit=new T.Raycaster(look,dir,.28,d+.04).intersectObjects(walls,false)[0]
-  if(hit)d=Math.max(.39,hit.distance-.13)
+  const hit=boomHit(look,dir,d+.04)
+  if(hit<Infinity)d=Math.max(.39,hit-.13)
   boom=(!boom||d<boom)?d:mix(boom,d,damp(8,dt));d=boom
  }
  let near=roam?clamp(d*.27,.04,.7):clamp(d*.065,.028,.42)
