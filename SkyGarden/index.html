@@ -120,14 +120,14 @@ body:not(.cinema) .glass:not(.active){backdrop-filter:none;background-color:#102
 #quickBtns{display:flex;gap:10px;margin-top:24px}#quickBtns button,#previewBack{font-size:13px;min-height:42px;background:#112f28ba;border:1px solid #f2e1b453}
 #previewLayer{position:fixed;inset:0;z-index:15;display:flex;background:#071713;align-items:center}#previewFilm{width:100%;max-height:100%;display:block}
 #previewBack{position:absolute;left:18px;top:max(19px,env(safe-area-inset-top));z-index:2}
-#download{position:fixed;z-index:5;left:50%;top:38%;transform:translate(-50%,-50%);white-space:nowrap;padding:12px 18px;border-radius:22px;font-size:14px;pointer-events:none}
+
 #quality{display:inline-block;color:#ffe2a5;border-bottom:1px solid currentColor;text-decoration:none;margin:6px 0 18px}#guide #quality{color:inherit}
 @media(max-height:500px){#loading{padding-bottom:6vh;justify-content:center}#loadLine{margin-top:18px}#quickBtns{margin-top:14px}#loading svg{height:38px;width:38px}}</style></head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="logo" viewBox="0 0 50 50"><circle cx="25" cy="16" r="7"/><path d="M25 1v5M10 16h5m20 0h5M14 5l4 4m14 0 4-4M25 44C23 26 10 24 3 24c2 13 10 20 22 20 13 0 20-8 22-20-13 0-22 9-22 20ZM10 31l15 13 15-13M25 23v20M17 48h16"/></symbol>
 </defs></svg>
-<div id="loading"><svg><use href="#logo"/></svg><h2>沐光花屿</h2><small>SKY GARDEN</small><div id="loadLine"><span id="msg">正在打开花园</span><span id="fraction">2%</span></div><progress max="100" value="2"></progress><div id="quickBtns"><button hidden id="retryBtn">重新加载</button><button id="previewStart">▷　先看漫游影片</button></div><pre id="error"></pre></div>
-<div id="previewLayer" hidden><video id="previewFilm" preload="none" playsinline webkit-playsinline muted controls aria-label="花园漫游"></video><button id="previewBack">返回花园</button></div><div class="glass" role="status" id="download" hidden></div>
+<div id="loading"><svg><use href="#logo"/></svg><h2>沐光花屿</h2><small>SKY GARDEN</small><div id="loadLine"><span id="msg">载入花园</span><span id="fraction">2%</span></div><progress max="100" value="2"></progress><div id="quickBtns"><button hidden id="retryBtn">重新加载</button><button id="previewStart">▷　先看漫游影片</button></div><pre id="error"></pre></div>
+<div id="previewLayer" hidden><video id="previewFilm" preload="none" playsinline webkit-playsinline muted controls aria-label="花园漫游"></video><button id="previewBack">返回花园</button></div>
 <canvas id="view" tabindex="0" aria-label="可交互的空中花园"></canvas><video id="film" muted playsinline preload="none" aria-label="花园漫游与黄昏亮灯"></video><div id="wash"></div><img id="avatarCursor" hidden alt="">
 <header><div class="badge"><svg><use href="#logo"/></svg><div><h1>沐光花屿</h1><small>SKY GARDEN</small></div></div>
 <nav class="glass"><button id="walk" data-i="walk">自主漫游</button><button id="free" class="active" data-i="eye">自由视角</button><button id="cinema" data-i="film">视频展示</button></nav>
@@ -161,7 +161,7 @@ body:not(.cinema) .glass:not(.active){backdrop-filter:none;background-color:#102
 </details></section><p><b>自主漫游</b>　WASD 行走，Shift 小跑，移动鼠标环顾，滚轮调整距离。按 Alt 在画面中央显示角色指针，再按 Alt 或点击场景恢复环顾。Esc 也可释放鼠标。按 1、2 或 Tab 换人。在座位旁按 F 坐下或起立。面向长庭楼梯口按住 W 可沿弧梯上下楼，A / D 微调位置。</p><p><b>视频展示</b>　景观漫游与日照分析依次循环。拖动时间轴查看 06:00 至 21:00 的花园，点击片名切换同一时刻的画面。按空格播放或暂停。</p><p><b>光照与采能</b>　时间轴采用 6 月 21 日的 GH 模拟数据。播放可观察日影、光伏发电和黄昏亮灯。右上联图显示地面直射与雨棚采能，采用 15 分钟采样，帧间插值。黄色圆点表示顶棚星灯，18:50 至 19:10 依次亮起。</p><a href="?quality=lite" id="quality">切换轻量版</a><button id="close">回到花园</button></dialog>
 <script>(()=>{
  const by=id=>document.getElementById(id),root=by('loading'),hint=by('msg'),meter=root.querySelector('progress')
- const cfg={"lite":{"seq":[["6e7d08c9c921.bin",722584],["084f43e8024a.bin",469649],["caef692bf68d.bin",964545],["3e56f84afc15.bin",124089]],"tex":["dcfb2bc69e47.bin",40819],"people":[["099d8446bb69.bin",749340],["6a7f26e09056.bin",827909]],"movies":["c901ab2c7f47.mp4","7ad3ae37d808.mp4"]},"full":{"seq":[["baf3ab90f349.bin",1463715],["6a94d62ce291.bin",1431263],["ed0895e0d13b.bin",2927691],["c7aa028e43cd.bin",664857],["4eaaca31c5d7.bin",1674506],["0d9fe4fc2c8f.bin",1630212],["c2da87b5469d.bin",1462835],["552eebd5c1d8.bin",1492136],["0f8ee5c0a65f.bin",1424198],["4617118a5958.bin",2087074],["867d2ec4e0a7.bin",575323]],"tex":["c1896341ab8a.bin",919029],"people":[["e56d83274bdc.bin",1451644],["16b282de3a55.bin",1617254]],"movies":["7e2cc0af16f9.mp4","8e928c4afc33.mp4"]},"clip":"c901ab2c7f47.mp4","fallback":"f0046fbb31a8.js","engine":"6bfd33513546.js","appLite":"8c5d473d29c6.js","appFull":"215fde20c6d7.js"},version=new URLSearchParams(location.search).get('quality')
+ const cfg={"lite":{"seq":[["6e7d08c9c921.bin",722584],["084f43e8024a.bin",469649],["caef692bf68d.bin",964545],["3e56f84afc15.bin",124089]],"tex":["dcfb2bc69e47.bin",40819],"people":[["099d8446bb69.bin",749340],["6a7f26e09056.bin",827909]],"movies":["c901ab2c7f47.mp4","7ad3ae37d808.mp4"]},"full":{"seq":[["baf3ab90f349.bin",1463715],["6a94d62ce291.bin",1431263],["ed0895e0d13b.bin",2927691],["c7aa028e43cd.bin",664857],["4eaaca31c5d7.bin",1674506],["0d9fe4fc2c8f.bin",1630212],["c2da87b5469d.bin",1462835],["552eebd5c1d8.bin",1492136],["0f8ee5c0a65f.bin",1424198],["4617118a5958.bin",2087074],["867d2ec4e0a7.bin",575323]],"tex":["c1896341ab8a.bin",919029],"people":[["e56d83274bdc.bin",1451644],["16b282de3a55.bin",1617254]],"movies":["7e2cc0af16f9.mp4","8e928c4afc33.mp4"]},"clip":"c901ab2c7f47.mp4","fallback":"f0046fbb31a8.js","engine":"6bfd33513546.js","appLite":"b84bd5331a2f.js","appFull":"4b1e3d190b7d.js"},version=new URLSearchParams(location.search).get('quality')
  const cn=navigator.connection||{}
  const phone=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<=760
  const lite=version==='lite'||(version!=='full'&&(phone||cn.saveData||/2g|3g/.test(cn.effectiveType)))
@@ -174,12 +174,12 @@ body:not(.cinema) .glass:not(.active){backdrop-filter:none;background-color:#102
   poster.play().catch(()=>{})
  }
  by('previewBack').onclick=()=>{poster.pause();pre.hidden=true;poster.removeAttribute('src');poster.load()}
- let seen=0,progress=new Map(),total=res.tex[1]+res.seq.reduce((a,f)=>a+f[1],0)
- function stage(n,msg){meter.value=Math.max(meter.value,n);hint.textContent=msg;by('fraction').textContent=Math.floor(meter.value)+'%'}
+ let seen=0,progress=new Map(),total=res.tex[1]+[...res.people,...res.seq].reduce((a,f)=>a+f[1],0)
+ function stage(n){if(!by('retryBtn').hidden)return;meter.value=Math.max(meter.value,n);by('fraction').textContent=Math.floor(meter.value)+'%'}
  function report(f,num){
    const old=progress.get(f[0])||0
    if(num>old){seen+=num-old;progress.set(f[0],num)}
-   stage(3+81*seen/total, lite?'正在载入轻量花园':'正在载入花园')
+   stage(3+81*seen/total)
  }
  function fail(e){
    console.error(e);by('retryBtn').hidden=false;by('fraction').hidden=true;by('error').textContent=''
@@ -241,10 +241,11 @@ body:not(.cinema) .glass:not(.active){backdrop-filter:none;background-color:#102
  async function stream(){
   while(j<pieces.length){let i=j++;batch[i]=await asset(pieces[i],true)}
  }
+ const people=res.people.map(f=>asset(f,true))
  const blocks=Promise.all(Array.from({length:4},stream)).then(()=>batch)
- blocks.catch(fail)
- window.SkyBoot={lite,res,blocks,stage,unzip,asset,fail,phone}
- stage(2,'正在打开花园')
+ Promise.all([blocks,...people]).catch(fail)
+ window.SkyBoot={lite,res,blocks,people,stage,unzip,fail,phone}
+ stage(2)
  ;(async()=>{
   try{await script(cfg.engine);if(!window.THREE)throw Error('webgl');await script(appURL)}
   catch(e){fail(e)}

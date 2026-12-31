@@ -375,6 +375,7 @@ async function person([packed,img],id){
  nodes.forEach((n,i)=>(n.children||[]).forEach(j=>bones[i].add(bones[j])))
  group.add(bones[0]);group.updateMatrixWorld(true)
  let sk=new T.Skeleton(bones),textureMap=await texture(img,false)
+ render.initTexture(textureMap)
  const palms=[pos(bones[14]),pos(bones[15])],axes=[0,1].map(i=>pos(bones[16+i]).sub(palms[i]).normalize())
  const hinges=[-1,1].map(side=>bones[2].worldToLocal(new V(side*(id?.13:.08),id?1.03:.97,id?-.08:-.10)))
  const follow=[0,0],armPts=Array.from({length:6},()=>new V()),fabric={value:0}
@@ -828,8 +829,8 @@ function go(i){
 }
 places.forEach((p,i)=>{let b=document.createElement('button');b.innerHTML='<span>'+p[0]+'</span>';b.onclick=()=>go(i);list.appendChild(b)})
 function select(i){
- if(roam&&!avatars[i]){changePerson(i);if(!avatars[role]){role=i;skin();$("#who span").textContent=i?"米提亚":"阿罗夏"}return}
- if(roam){requested=i;el("download").hidden=true}
+
+
  role=i;skin();avatars.forEach((o,j)=>o.group.visible=roam&&j===i);$('#who span').textContent=i?'米提亚':'阿罗夏'
 }
 const movie=el('film'),scrub=el('filmSeek'),transport=el('filmPlay'),filmStatus=el('filmStatus')
@@ -918,7 +919,7 @@ movie.onended=()=>{if(cinema&&!dragSeek)showEdition(1-edition,0,true)}
 el('edition').onclick=()=>{if(cinema)showEdition(1-edition,Math.max(0,lastVideoFrame),!movie.paused)}
 function openFilm(){
  if(!ready||cinema)return
- el('download').hidden=true
+
  previousGarden={minutes,playing,hide:el('data').hidden,large:el('data').classList.contains('large')}
  endOrbit();release();auto(false);held=false;cinema=true;el('film').hidden=false
  if(previousGarden.large)expandMaps()
@@ -986,7 +987,7 @@ function freeKeys(dt){
 
 let savedView=null
 function mode(w){
- if(!w){requested=-1;el('download').hidden=true}
+
  if(!ready)return
  if(cinema)closeFilm()
  if(w)endOrbit()
@@ -1349,48 +1350,30 @@ function frame(ms){
  camera.position.copy(look).addScaledVector(dir,d);camera.position.y=Math.max(roam?.15:index===6?-6:.16,camera.position.y);camera.lookAt(look);sky.position.copy(camera.position)
  detail(ms,ms-lastPaint);lastPaint=ms;render.render(scene,camera);el('loading').hidden=true;requestAnimationFrame(frame)
 }
-const ongoing=new Map()
-let requested=1,toastTimer=0
-function showPerson(id){
- if(avatars[id])return Promise.resolve(avatars[id])
- if(ongoing.has(id))return ongoing.get(id)
- const job=(async()=>{
-  const bin=await sg.unzip(await sg.asset(sg.res.people[id]))
-  const a=await person(unpackSky(bin).map(o=>o[1]),id)
-  avatars[id]=a
-  return a
- })().finally(()=>ongoing.delete(id))
- ongoing.set(id,job);return job
+async function loadAvatar(file,id){
+ const pair=unpackSky(await sg.unzip(await file))
+ avatars[id]=await person(pair.map(o=>o[1]),id)
 }
-function changePerson(id){
- requested=id
- const notice=el('download')
- clearTimeout(toastTimer)
- notice.hidden=false;notice.textContent='正在载入'+(id?'米提亚':'阿罗夏')+'…'
- showPerson(id).then(()=>{
-   if(requested!==id)return
-   notice.hidden=true
-   if(roam)select(id)
- }).catch(e=>{
-   console.error(e)
-   if(requested!==id)return
-   if(!avatars[role])mode(false)
-   notice.textContent='角色未载入，请重新选择';notice.hidden=false
-   toastTimer=setTimeout(()=>notice.hidden=true,4300)
- })
-}
-async function load(){
- if(!sg.phone)await loadSkins()
+async function loadGarden(){
  const [imgs,...bins]=await sg.blocks
  await Promise.all(unpackSky(imgs).map(async ([k,v])=>textures[k]=await texture(v)))
  for(let i=0;i<bins.length;i++){
    const bin=await sg.unzip(bins[i]);bins[i]=null
    for(const [meta,bytes] of unpackSky(bin))await expandSky([...meta,bytes])
-   sg.stage(85+10*(i+1)/bins.length,'正在铺展花园与校园')
+   sg.stage(84+9*(i+1)/bins.length)
    await new Promise(requestAnimationFrame)
  }
  const batch=await sg.blocks;batch.length=0
- obstacles();lights();sg.stage(97,'正在计算日照')
- daylight(690);ready=true;mode(false);requestAnimationFrame(frame)
+ obstacles();lights()
+}
+async function load(){
+ await Promise.all([loadGarden(),...sg.people.map(loadAvatar),sg.phone?null:loadSkins()])
+ sg.people.length=0
+ sg.stage(97)
+ daylight(690)
+ // Prepare both outfits before the first frame, keeping the free view empty.
+ for(const a of avatars)a.group.visible=true
+ try{render.compile(scene,camera)}finally{for(const a of avatars)a.group.visible=false}
+ ready=true;mode(false);requestAnimationFrame(frame)
 }
 load().catch(sg.fail)
